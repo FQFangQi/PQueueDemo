@@ -46,7 +46,7 @@ export const features: FeatureItem[] = [
     path: "/timeout",
     title: "6. 超时控制",
     desc: "为任务设置超时时间，防止任务卡死。",
-    api: "timeout, throwOnTimeout",
+    api: "timeout, TimeoutError",
     order: 6,
   },
   {

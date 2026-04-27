@@ -1,5 +1,5 @@
 "use client";
-import PQueue from "p-queue";
+import PQueue, { TimeoutError } from "p-queue";
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { LogPanel } from "@/components/LogPanel";
@@ -19,9 +19,8 @@ export default function TimeoutPage() {
       new PQueue({
         concurrency: 3,
         timeout,
-        throwOnTimeout,
       }),
-    [timeout, throwOnTimeout]
+    [timeout]
   );
 
   const { tasks, add: addTask, setStatus, clear: clearTasks } = useTaskList();
@@ -49,6 +48,11 @@ export default function TimeoutPage() {
       setStatus(id, "done", { endedAt: Date.now() });
       log("success", `完成 Task #${id}`);
     } catch (e) {
+      if (e instanceof TimeoutError && !throwOnTimeout) {
+        setStatus(id, "done", { endedAt: Date.now() });
+        log("info", `Task #${id} 超时，但按配置静默完成`);
+        return;
+      }
       const msg = (e as Error).message || String(e);
       setStatus(id, "failed", {
         endedAt: Date.now(),
@@ -70,8 +74,8 @@ export default function TimeoutPage() {
   return (
     <PageLayout
       title="6. 超时控制 (timeout)"
-      description="为所有任务设置统一的最大执行时间。当任务超过 timeout 仍未结束：若 throwOnTimeout=true，任务 reject；否则静默 resolve undefined。"
-      api="new PQueue({ timeout, throwOnTimeout })"
+      description="为所有任务设置统一的最大执行时间。当任务超过 timeout 仍未结束：可选择抛错，或在页面逻辑中将超时视为静默成功。"
+      api="new PQueue({ timeout }) + TimeoutError"
       docLink="https://github.com/sindresorhus/p-queue#timeout"
     >
       <Section title="配置">
